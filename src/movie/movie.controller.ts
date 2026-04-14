@@ -9,6 +9,9 @@
 
 import { Controller, Get, Param, Query } from '@nestjs/common';
 import { MovieService } from './movie.service';
+import { SearchMovieDto } from './dto/search-movie.dto';
+import { GetMovieDto } from './dto/get-movie.dto';
+import { ImdbIdPipe } from './pipes/imdb-id.pipe';
 import { MovieDetail, SearchResponse } from './interfaces/movie.interface';
 
 // WHY @Controller('api/movies')? This sets the route prefix for every
@@ -32,22 +35,19 @@ export class MovieController {
   // between "search movies" and "get movie by ID."
   @Get('search')
   async searchMovies(
-    // WHY @Query()? It extracts query string parameters from the URL.
-    // For /search?title=batman, @Query('title') gives you 'batman'.
-    // NestJS parses the query string and passes individual values.
-    @Query('title') title: string,
-    @Query('type') type?: string,
-    @Query('year') year?: string,
-    @Query('page') page?: string,
+    // STEP 6: @Query() with a DTO class validates ALL query params at once.
+    // WHY @Query() with a DTO instead of individual @Query('title'), @Query('type')?
+    // The DTO approach validates all params together — if title is missing AND
+    // type is invalid, you get BOTH errors in one response instead of fixing
+    // them one at a time. NestJS's ValidationPipe automatically maps query
+    // params to the DTO class and runs class-validator decorators.
+    @Query() query: SearchMovieDto,
   ): Promise<SearchResponse> {
-    // WHY parseInt with fallback? Query params are always strings.
-    // page=2 arrives as '2', not the number 2. We convert it here,
-    // defaulting to 1 if not provided or invalid.
     return this.movieService.searchMovies(
-      title,
-      type,
-      year,
-      page ? parseInt(page, 10) : 1,
+      query.title,
+      query.type,
+      query.year,
+      query.page ? parseInt(query.page, 10) : 1,
     );
   }
 
@@ -60,12 +60,11 @@ export class MovieController {
   // segments ('title') must come before dynamic params (':imdbId').
   @Get('title/:title')
   async getMovieByTitle(
-    // WHY @Param('title')? It extracts the :title path parameter.
-    // For /title/batman, @Param('title') gives you 'batman'.
     @Param('title') title: string,
-    @Query('year') year?: string,
+    // STEP 6: GetMovieDto validates the optional ?year= query param.
+    @Query() query: GetMovieDto,
   ): Promise<MovieDetail> {
-    return this.movieService.getMovieByTitle(title, year);
+    return this.movieService.getMovieByTitle(title, query.year);
   }
 
   // -------------------------------------------------------------------
@@ -73,10 +72,13 @@ export class MovieController {
   // -------------------------------------------------------------------
   @Get(':imdbId')
   async getMovieById(
-    // WHY @Param('imdbId')? Path parameters identify a specific resource.
-    // REST convention: collection endpoints use query params for filtering,
-    // single-resource endpoints use path params for identification.
-    @Param('imdbId') imdbId: string,
+    // STEP 6: ImdbIdPipe validates the :imdbId param matches tt + 7-8 digits.
+    // WHY a pipe on @Param() instead of validation in the service? Pipes run
+    // before the controller method. If the ID is invalid, the service is never
+    // called — fail fast, fail cheap. The pipe also gives a specific error
+    // message ("Invalid IMDB ID format") instead of forwarding a bad ID to
+    // OMDB and getting "Movie not found."
+    @Param('imdbId', ImdbIdPipe) imdbId: string,
   ): Promise<MovieDetail> {
     return this.movieService.getMovieById(imdbId);
   }
