@@ -10,6 +10,7 @@
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { AppModule } from './app.module';
+import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 
 async function bootstrap() {
   // WHY AppModule? This is the root module — the starting point of the
@@ -37,6 +38,12 @@ async function bootstrap() {
       transform: true,
     }),
   );
+
+  // STEP 7: Global exception filter — catches all HttpExceptions and returns
+  // a consistent JSON error shape: { success: false, error: { ... } }.
+  // WHY useGlobalFilters? Same reason as useGlobalPipes — register once,
+  // apply everywhere. Every unhandled HttpException goes through this filter.
+  app.useGlobalFilters(new HttpExceptionFilter());
 
   // WHY process.env.PORT with a fallback? In production, the platform
   // (Render, AWS, etc.) sets PORT. Locally, we default to 3000.
