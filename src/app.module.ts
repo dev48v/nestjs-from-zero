@@ -7,9 +7,10 @@
 // Think of them like Java packages with explicit wiring: you declare
 // what goes in, what comes out, and what this module depends on.
 
-import { Module } from '@nestjs/common';
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { ConfigModule } from './config/config.module';
 import { MovieModule } from './movie/movie.module';
+import { LoggingMiddleware } from './common/middleware/logging.middleware';
 import { HealthController } from './health/health.controller';
 
 // WHY a separate AppModule instead of putting everything in main.ts?
@@ -41,4 +42,17 @@ import { HealthController } from './health/health.controller';
     // (singleton by default) and injects it wherever it's requested.
   ],
 })
-export class AppModule {}
+// STEP 5: Implement NestModule to configure middleware.
+// WHY NestModule interface? It provides the configure() method where you
+// register middleware. Unlike Express where middleware order depends on
+// app.use() call order, NestJS lets you explicitly scope middleware to
+// specific routes — more predictable and self-documenting.
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer) {
+    // WHY apply().forRoutes('*')? This applies LoggingMiddleware to ALL
+    // routes. You could scope it to specific controllers or paths:
+    // .forRoutes(MovieController) or .forRoutes({ path: 'api/*', method: RequestMethod.ALL })
+    // Using '*' means every request gets logged — essential for access logs.
+    consumer.apply(LoggingMiddleware).forRoutes('*');
+  }
+}
