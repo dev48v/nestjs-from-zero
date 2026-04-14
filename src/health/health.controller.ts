@@ -7,6 +7,7 @@
 // quick way to confirm the server started successfully.
 
 import { Controller, Get } from '@nestjs/common';
+import { Public } from '../common/decorators/public.decorator';
 
 // WHY @Controller()? This decorator marks the class as an HTTP controller.
 // NestJS reads it at startup and registers all the decorated methods
@@ -17,6 +18,12 @@ export class HealthController {
   // WHY @Get() with no path? It maps to the root path of this controller.
   // Since @Controller() also has no prefix, this handles GET / — the
   // simplest possible endpoint.
+  //
+  // STEP 8: @Public() tells the ApiKeyGuard to skip authentication for
+  // this route. Health checks must be accessible without an API key —
+  // load balancers (AWS ALB, Kubernetes) ping this endpoint to check if
+  // the server is alive. They don't have API keys.
+  @Public()
   @Get()
   getHealth() {
     return {

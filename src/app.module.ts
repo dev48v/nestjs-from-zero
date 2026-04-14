@@ -8,9 +8,11 @@
 // what goes in, what comes out, and what this module depends on.
 
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
 import { ConfigModule } from './config/config.module';
 import { MovieModule } from './movie/movie.module';
 import { LoggingMiddleware } from './common/middleware/logging.middleware';
+import { ApiKeyGuard } from './common/guards/api-key.guard';
 import { HealthController } from './health/health.controller';
 
 // WHY a separate AppModule instead of putting everything in main.ts?
@@ -37,9 +39,17 @@ import { HealthController } from './health/health.controller';
     HealthController,
   ],
   providers: [
-    // WHY providers? This is where services, guards, interceptors, and
-    // any injectable class is registered. NestJS creates a single instance
-    // (singleton by default) and injects it wherever it's requested.
+    // STEP 8: Register ApiKeyGuard as a global guard using APP_GUARD token.
+    // WHY APP_GUARD instead of app.useGlobalGuards() in main.ts?
+    // Guards registered with APP_GUARD get full dependency injection —
+    // they can inject ConfigService, Reflector, and any other provider.
+    // app.useGlobalGuards() creates the guard OUTSIDE the DI container,
+    // so constructor injection wouldn't work. This is a NestJS-specific
+    // pattern that trips up many developers.
+    {
+      provide: APP_GUARD,
+      useClass: ApiKeyGuard,
+    },
   ],
 })
 // STEP 5: Implement NestModule to configure middleware.
