@@ -9,6 +9,7 @@
 
 import { Module } from '@nestjs/common';
 import { ConfigModule } from './config/config.module';
+import { MovieModule } from './movie/movie.module';
 import { HealthController } from './health/health.controller';
 
 // WHY a separate AppModule instead of putting everything in main.ts?
@@ -21,6 +22,12 @@ import { HealthController } from './health/health.controller';
     // WHY first in imports? Config should be available before any feature
     // module tries to read environment variables.
     ConfigModule,
+
+    // STEP 3: MovieModule provides MovieService (OMDB API client).
+    // WHY import it here? The root module's imports array defines the
+    // application's module dependency graph. NestJS resolves all imports
+    // recursively at startup.
+    MovieModule,
   ],
   controllers: [
     // WHY register controllers here? Controllers handle HTTP requests.
