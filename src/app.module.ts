@@ -8,11 +8,13 @@
 // what goes in, what comes out, and what this module depends on.
 
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
-import { APP_GUARD } from '@nestjs/core';
+import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ConfigModule } from './config/config.module';
 import { MovieModule } from './movie/movie.module';
 import { LoggingMiddleware } from './common/middleware/logging.middleware';
 import { ApiKeyGuard } from './common/guards/api-key.guard';
+import { CacheInterceptor } from './common/interceptors/cache.interceptor';
+import { TransformInterceptor } from './common/interceptors/transform.interceptor';
 import { HealthController } from './health/health.controller';
 
 // WHY a separate AppModule instead of putting everything in main.ts?
@@ -49,6 +51,23 @@ import { HealthController } from './health/health.controller';
     {
       provide: APP_GUARD,
       useClass: ApiKeyGuard,
+    },
+
+    // STEP 9: Global interceptors — registered in order of execution.
+    // WHY APP_INTERCEPTOR? Same reason as APP_GUARD — full DI support.
+    // Interceptors registered here wrap EVERY controller method.
+
+    // WHY CacheInterceptor first? It should check the cache BEFORE
+    // TransformInterceptor wraps the response. If we cached the wrapped
+    // response { success: true, data: ... } and then TransformInterceptor
+    // wrapped it AGAIN, we'd get double-wrapped responses.
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: CacheInterceptor,
+    },
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: TransformInterceptor,
     },
   ],
 })
