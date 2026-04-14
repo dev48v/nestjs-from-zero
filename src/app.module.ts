@@ -11,6 +11,7 @@ import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ConfigModule } from './config/config.module';
 import { MovieModule } from './movie/movie.module';
+import { FavoritesModule } from './favorites/favorites.module';
 import { LoggingMiddleware } from './common/middleware/logging.middleware';
 import { ApiKeyGuard } from './common/guards/api-key.guard';
 import { CacheInterceptor } from './common/interceptors/cache.interceptor';
@@ -33,6 +34,11 @@ import { HealthController } from './health/health.controller';
     // application's module dependency graph. NestJS resolves all imports
     // recursively at startup.
     MovieModule,
+
+    // STEP 10: FavoritesModule — a second feature module that depends on
+    // MovieModule. This demonstrates NestJS's multi-module architecture:
+    // FavoritesModule imports MovieModule → uses MovieService via DI.
+    FavoritesModule,
   ],
   controllers: [
     // WHY register controllers here? Controllers handle HTTP requests.
