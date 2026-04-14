@@ -8,12 +8,18 @@
 // component scanning within a package.
 
 import { Module } from '@nestjs/common';
+import { MovieController } from './movie.controller';
 import { MovieService } from './movie.service';
 
 @Module({
   // WHY no imports? MovieService depends on ConfigService, but ConfigModule
   // is registered globally (isGlobal: true in Step 2). Global modules don't
   // need to be imported — their providers are available everywhere.
+
+  controllers: [
+    // STEP 4: MovieController handles all /api/movies/* HTTP routes.
+    MovieController,
+  ],
 
   providers: [
     // WHY register MovieService as a provider? This tells NestJS:
