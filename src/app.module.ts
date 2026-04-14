@@ -8,6 +8,7 @@
 // what goes in, what comes out, and what this module depends on.
 
 import { Module } from '@nestjs/common';
+import { ConfigModule } from './config/config.module';
 import { HealthController } from './health/health.controller';
 
 // WHY a separate AppModule instead of putting everything in main.ts?
@@ -16,8 +17,10 @@ import { HealthController } from './health/health.controller';
 // This keeps main.ts focused on bootstrap and AppModule focused on wiring.
 @Module({
   imports: [
-    // Feature modules will be added here as we build them:
-    // ConfigModule (Step 2), MovieModule (Step 3), FavoritesModule (Step 10)
+    // STEP 2: ConfigModule loads .env and provides ConfigService globally.
+    // WHY first in imports? Config should be available before any feature
+    // module tries to read environment variables.
+    ConfigModule,
   ],
   controllers: [
     // WHY register controllers here? Controllers handle HTTP requests.
